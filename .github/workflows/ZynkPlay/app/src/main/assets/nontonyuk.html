@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NONTONYUK</title>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}body{background:#141414;color:#fff;font-family:Arial;overflow-x:hidden}
+header{position:fixed;top:0;left:0;right:0;z-index:999;display:flex;align-items:center;gap:10px;padding:12px;background:#000}
+.logo{font-size:24px;font-weight:900;color:#E50914} .logo span{font-size:11px;color:#fff;letter-spacing:2px}
+nav{display:flex;gap:8px;font-size:13px;overflow-x:auto;white-space:nowrap;flex:1} nav::-webkit-scrollbar{display:none} nav b{cursor:pointer;background:#222;padding:8px 12px;border-radius:20px;flex-shrink:0}
+.right{display:flex;gap:6px} .right input{background:#222;border:1px solid #555;color:#fff;padding:9px 10px;width:110px;border-radius:4px}
+.hero{margin-top:58px;height:70vh;min-height:420px;background:#000 center/cover;display:flex;align-items:center;padding:0 4%;position:relative}
+.hero::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#141414 10%,transparent 60%),linear-gradient(0deg,#141414 10%,transparent 50%);pointer-events:none !important;z-index:1}
+.hero-in{position:relative;z-index:2;max-width:560px} .netflixN{color:#E50914;font-weight:900;letter-spacing:5px;font-size:14px}
+.hero h1{font-size:38px;font-weight:900;line-height:1;margin:12px 0} .hero p{font-size:14px;line-height:1.5}
+.btnRow{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;position:relative;z-index:5} .btnP{background:#fff;color:#000;border:none;padding:14px 28px;font-weight:900;font-size:16px;border-radius:6px;cursor:pointer} .btnI{background:#555;color:#fff;border:none;padding:14px 18px;font-weight:800;border-radius:6px;cursor:pointer}
+.row{padding:6px 4% 20px} .row h3{font-size:19px;margin:18px 0 10px}
+.list{display:flex;gap:8px;overflow-x:auto;padding:4px} .list::-webkit-scrollbar{display:none}
+.card{min-width:160px;height:240px;border-radius:6px;overflow:hidden;position:relative;cursor:pointer;flex-shrink:0;background:#222} .card img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.topCard{min-width:230px;height:240px;display:flex;align-items:flex-end;flex-shrink:0;cursor:pointer;position:relative} .topNum{font-size:170px;font-weight:900;line-height:.75;color:#141414;-webkit-text-stroke:4px #595959;letter-spacing:-10px;pointer-events:none} .topImg{width:140px;height:210px;border-radius:6px;object-fit:cover;margin-left:-16px;pointer-events:none}
+.cardInfo{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(180deg,transparent,#000);padding:30px 8px 8px;font-size:13px;font-weight:700;pointer-events:none}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.97);z-index:1000;align-items:flex-start;justify-content:center;padding:12px;overflow-y:auto} .modal-in{background:#181818;width:100%;max-width:800px;border-radius:10px;overflow:hidden;margin-top:10px} .playerWrap{position:relative;width:100%;background:#000;aspect-ratio:16/9} .playerWrap iframe{width:100%;height:100%;background:#000;border:none;display:none;position:absolute;inset:0} .playerWrap video{width:100%;height:100%;background:#000;display:none;position:absolute;inset:0} .mBody{padding:16px}
+.mBtnRow{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap} .mBtnRow button{flex:1;min-width:130px;padding:15px;border-radius:8px;font-weight:900;font-size:15px;border:none;cursor:pointer}
+.btnFS{background:#E50914;color:#fff;border:none;width:100%;padding:16px;border-radius:8px;font-weight:900;font-size:16px;cursor:pointer;margin-top:14px}
+@media(max-width:600px){.hero h1{font-size:32px}.playerWrap{aspect-ratio:16/10}}
+.modal-in:fullscreen{max-width:100%;margin:0;border-radius:0;background:#000}
+.modal-in:fullscreen .playerWrap{height:100vh;aspect-ratio:auto}
+.modal-in:fullscreen .mBody{display:none}
+</style>
+</head>
+<body>
+<header><div class="logo">NONTON<span>YUK</span></div><nav id="navKategori"><b onclick="showAll()">Beranda</b></nav><div class="right"><input id="cari" placeholder="🔍 Cari..." oninput="doCari()"></div></header>
+<div class="hero" id="hero"><div class="hero-in"><div class="netflixN">N &nbsp; S E R I E S</div><h1 id="hJ">NONTONYUK</h1><p id="hD">Nonton film buatan admin!</p><div class="btnRow"><button class="btnP" onclick="playHero()">▶ Putar</button><button class="btnI" onclick="infoHero()">ⓘ Selengkapnya</button></div></div></div>
+<div id="konten"><div class="row"><h3>🔥 Trending Minggu Ini</h3><div class="list" id="listTop"></div></div><div class="row"><h3>🎬 Semua Film</h3><div class="list" id="list"></div></div></div>
+<div id="hasil" class="row" style="display:none"><h3 id="hHasil">Hasil</h3><div class="list" id="listHasil" style="flex-wrap:wrap"></div><button class="btnI" onclick="showAll()">⬅ Kembali</button></div>
+<div class="modal" id="mod"><div class="modal-in" id="playerBox">
+<div class="playerWrap">
+<iframe id="frameVid" allowfullscreen allow="autoplay; fullscreen; encrypted-media"></iframe>
+<video id="vid" controls autoplay playsinline><source id="vs" src=""></video>
+</div>
+<div class="mBody"><h2 id="mJ"></h2><p id="mD" style="color:#ccc;font-size:14px;margin-top:8px"></p>
+<button class="btnFS" onclick="fullScreen()">⛶ FULL SCREEN</button>
+<div class="mBtnRow"><button style="background:#333;color:#fff" onclick="tutup()">✕ Tutup</button></div>
+</div></div></div>
+<script>
+var firebaseConfig = { apiKey: "AIzaSyD8-RTGbfIeOszfDOmB-IJqQW4U8p__ye0", authDomain: "nontonyuk-bdfe5.firebaseapp.com", databaseURL: "https://nontonyuk-bdfe5-default-rtdb.firebaseio.com", projectId: "nontonyuk-bdfe5", storageBucket: "nontonyuk-bdfe5.firebasestorage.app", messagingSenderId: "115225735124", appId: "1:115225735124:web:161edcbbcf8dac183ab041" };
+firebase.initializeApp(firebaseConfig);
+var db = firebase.database().ref("films");
+var CH="", FILMS=[];
+function getImg(l){if(!l)return "";if(l.startsWith("data:"))return l;return l;}
+function fallbackImg(el){el.onerror=null;el.src="https://via.placeholder.com/500x750/222/fff?text=NONTON+YUK";}
+function olahLink(link){
+  link=(link||"").trim();
+  if(link.includes("drive.google.com")){
+    var m=link.match(/\/d\/([^\/]+)/);var id=m?m[1]:(link.match(/id=([^&]+)/)||[])[1];
+    if(id)return{tipe:"iframe",src:"https://drive.google.com/file/d/"+id+"/preview"};
+  }
+  if(link.includes("youtube.com")||link.includes("youtu.be")){
+    var y=link.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/);
+    if(y)return{tipe:"iframe",src:"https://www.youtube.com/embed/"+y[1]+"?autoplay=1&rel=0"};
+  }
+  if(link.includes(".m3u8")||link.includes(".mp4")||link.includes(".mkv")||link.includes(".webm"))return{tipe:"video",src:link};
+  if(link.startsWith("http"))return{tipe:"iframe",src:link};
+  return{tipe:"iframe",src:link};
+}
+function card(f){return '<div class="card" onclick="buka(\''+f.key+'\')"><img src="'+getImg(f.img)+'" onerror="fallbackImg(this)"><div class="cardInfo">'+f.j+'<br><span style="font-weight:400;color:#ccc;font-size:11px">'+f.c+'</span></div></div>';}
+function topCard(f,i){return '<div class="topCard" onclick="buka(\''+f.key+'\')"><div class="topNum">'+(i+1)+'</div><img class="topImg" src="'+getImg(f.img)+'" onerror="fallbackImg(this)"></div>';}
+function render(){var cats=[];for(var i=0;i<FILMS.length;i++){if(FILMS[i].c&&cats.indexOf(FILMS[i].c)===-1)cats.push(FILMS[i].c);}var nav='<b onclick="showAll()">Beranda</b>';for(var k=0;k<cats.length;k++){nav+='<b onclick="filter(\''+cats[k].replace(/'/g,"")+'\')">'+cats[k]+'</b>';}document.getElementById("navKategori").innerHTML=nav;if(!FILMS.length){document.getElementById("hJ").innerText="NONTONYUK";document.getElementById("hD").innerText="Belum ada film!";document.getElementById("hero").style.background="#000";document.getElementById("listTop").innerHTML="<p style='color:#888'>Belum ada film.</p>";document.getElementById("list").innerHTML="<p style='color:#888'>Belum ada film.</p>";return;}CH=FILMS[0].key;document.getElementById("hJ").innerText=FILMS[0].j;document.getElementById("hD").innerText=FILMS[0].c+" • "+FILMS[0].d;document.getElementById("hero").style.background="url('"+getImg(FILMS[0].img)+"') center/cover";var top="";for(var t=0;t<Math.min(5,FILMS.length);t++){top+=topCard(FILMS[t],t);}document.getElementById("listTop").innerHTML=top;var all="";for(var a=0;a<FILMS.length;a++){all+=card(FILMS[a],a);}document.getElementById("list").innerHTML=all;}
+function playHero(){buka(CH);}function infoHero(){var f=FILMS.find(function(x){return x.key==CH});if(f)alert(f.j+"\n\n"+f.d);}
+function buka(key){
+  var f=FILMS.find(function(x){return x.key==key});if(!f)return;CH=key;
+  document.getElementById("mJ").innerText=f.j;document.getElementById("mD").innerText=f.c+" • "+f.d;
+  var h=olahLink(f.vid);
+  var fr=document.getElementById("frameVid"),v=document.getElementById("vid");
+  if(h.tipe==="video"){fr.style.display="none";fr.src="";v.style.display="block";document.getElementById("vs").src=h.src;v.load();v.play().catch(function(){});}
+  else{v.style.display="none";v.pause();fr.style.display="block";fr.src=h.src;}
+  document.getElementById("mod").style.display="flex";
+}
+function fullScreen(){
+  var box=document.getElementById("playerBox");
+  if(box.requestFullscreen){box.requestFullscreen();}
+  else if(box.webkitRequestFullscreen){box.webkitRequestFullscreen();}
+  try{ if(screen.orientation && screen.orientation.lock){ screen.orientation.lock("landscape").catch(function(){}); } }catch(e){}
+}
+function tutup(){ if(document.fullscreenElement){document.exitFullscreen();} try{ if(screen.orientation && screen.orientation.unlock){ screen.orientation.unlock(); } }catch(e){} document.getElementById("mod").style.display="none";document.getElementById("frameVid").src="";document.getElementById("vid").pause();}
+function showAll(){document.getElementById("konten").style.display="block";document.getElementById("hasil").style.display="none";}
+function filter(c){document.getElementById("konten").style.display="none";document.getElementById("hasil").style.display="block";document.getElementById("hHasil").innerText=c;var h="";for(var i=0;i<FILMS.length;i++){if(FILMS[i].c==c)h+=card(FILMS[i],i);}document.getElementById("listHasil").innerHTML=h||"<p>Kosong!</p>";}
+function doCari(){var q=document.getElementById("cari").value.toLowerCase();if(!q){showAll();return;}document.getElementById("konten").style.display="none";document.getElementById("hasil").style.display="block";document.getElementById("hHasil").innerText="Hasil: "+q;var h="";for(var i=0;i<FILMS.length;i++){if(FILMS[i].j.toLowerCase().indexOf(q)!==-1)h+=card(FILMS[i],i);}document.getElementById("listHasil").innerHTML=h||"<p>Gak ketemu!</p>";}
+db.on("value",function(snap){FILMS=[];snap.forEach(function(child){var f=child.val();f.key=child.key;FILMS.unshift(f);});render();});
+</script>
+</body>
+  </html>
